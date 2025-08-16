@@ -1,0 +1,1 @@
+export default function TY(){return(<div className='container-prose py-16 text-center'><h1 className='font-heading text-3xl'>Thank you!</h1><p className='mt-2'>We received your request. We will notify you once verified.</p></div>)}

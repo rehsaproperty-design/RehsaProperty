@@ -1,0 +1,189 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum PropertyType { HOUSE APARTMENT PLOT COMMERCIAL }
+enum Purpose { SALE RENT }
+enum AreaUnit { SQFT SQYD MARLA KANAL SQM }
+enum PublishStatus { DRAFT PUBLISHED }
+enum VerificationStatus { PENDING APPROVED REJECTED }
+enum Role { ADMIN REVIEWER LISTER }
+enum DealTag { NONE CHANCE HOT URGENT }
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  phone     String?
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Agent     Agent?
+}
+
+model Account {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  role         Role     @default(LISTER)
+  status       VerificationStatus @default(PENDING)
+  listerCode   String?
+  codeExpiresAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  listings     Property[]
+  plans        ListingPlanPurchase[]
+  kycs         KycDocument[]
+}
+
+model Agent {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id])
+  name      String
+  email     String?
+  phone     String?
+  whatsapp  String?
+  photoUrl  String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  properties Property[]
+}
+
+model City {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  areas Neighborhood[]
+}
+
+model Neighborhood {
+  id      String  @id @default(cuid())
+  name    String
+  cityId  String
+  city    City    @relation(fields: [cityId], references: [id])
+  properties Property[]
+  @@unique([name, cityId])
+}
+
+model Amenity {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  properties PropertyAmenity[]
+}
+
+model Property {
+  id            String        @id @default(cuid())
+  title         String
+  slug          String        @unique
+  description   String
+  type          PropertyType
+  purpose       Purpose
+  price         Int
+  currency      String        @default("PKR")
+  area          Float
+  areaUnit      AreaUnit
+  bedrooms      Int?
+  bathrooms     Int?
+  parking       Int?
+  yearBuilt     Int?
+  address       String?
+  latitude      Float?
+  longitude     Float?
+  featured      Boolean       @default(false)
+  status        PublishStatus @default(DRAFT)
+  dealTag       DealTag       @default(NONE)
+  verification  VerificationStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  agentId       String?
+  agent         Agent?        @relation(fields: [agentId], references: [id])
+
+  neighborhoodId String?
+  neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id])
+
+  accountId      String?
+  account        Account?     @relation(fields: [accountId], references: [id])
+
+  images        Image[]
+  amenities     PropertyAmenity[]
+  leads         Lead[]
+  appointments  Appointment[]
+}
+
+model Image {
+  id         String   @id @default(cuid())
+  url        String
+  alt        String?
+  sortOrder  Int       @default(0)
+  propertyId String
+  property   Property  @relation(fields: [propertyId], references: [id])
+}
+
+model PropertyAmenity {
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id])
+  amenity    Amenity  @relation(fields: [amenityId], references: [id])
+  @@id([propertyId, amenityId])
+}
+
+model Lead {
+  id          String   @id @default(cuid())
+  name        String
+  email       String?
+  phone       String?
+  message     String?
+  source      String?
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id])
+  createdAt   DateTime  @default(now())
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id])
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id])
+  when        DateTime
+  note        String?
+  createdAt   DateTime @default(now())
+}
+
+model ListingPlan {
+  id           String  @id @default(cuid())
+  name         String
+  pricePKR     Int
+  periodDays   Int?
+  listingLimit Int?
+  createdAt    DateTime @default(now())
+  purchases    ListingPlanPurchase[]
+}
+
+model ListingPlanPurchase {
+  id           String   @id @default(cuid())
+  accountId    String
+  planId       String
+  startsAt     DateTime @default(now())
+  endsAt       DateTime?
+  listingsUsed Int      @default(0)
+  paymentRef   String?
+  provider     String?
+  status       String   @default("PENDING")
+  account      Account  @relation(fields: [accountId], references: [id])
+  plan         ListingPlan @relation(fields: [planId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model KycDocument {
+  id        String @id @default(cuid())
+  accountId String
+  type      String
+  url       String
+  verified  Boolean @default(false)
+  createdAt DateTime @default(now())
+  account   Account @relation(fields: [accountId], references: [id])
+}

@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --charcoal: #181614;
+  --charcoal-2: #062021;
+  --forest: #897151;
+  --latte: #EAE3DA;
+  --pearl: #F6F1EA;
+}
+@font-face{ font-family:'NT Epika'; src: url('/fonts/NTEpika-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+body{ @apply bg-latte text-charcoal; }
+.container-prose{ @apply container mx-auto px-4 md:px-6 lg:px-8; }
+.btn{ @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition; }
+.btn-primary{ @apply btn bg-forest text-pearl hover:opacity-90; }
+.btn-ghost{ @apply btn bg-transparent border border-forest text-forest hover:bg-forest hover:text-pearl; }
+.badge{ @apply inline-block rounded-full border border-forest px-2.5 py-1 text-xs text-forest; }
